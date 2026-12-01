@@ -2,7 +2,9 @@
 
 ParkCare Audit helps NYC Parks facilities coordinators plan field checks of women's park restrooms. When a caregiver needs a changing table, an inspection record can help a coordinator decide what to verify. The tool gives each room its own dated history and turns selected records into a checklist for a site visit.
 
-[Open the live workspace](https://zcqsaz.github.io/parkcare-audit/web/) · [Source repository](https://github.com/zcqsaz/parkcare-audit)
+[Open the live workspace](https://zcqsaz.github.io/parkcare-audit/web/) · [Watch the 2:29 walkthrough](https://youtu.be/a-OoutCqMI4) · [Source repository](https://github.com/zcqsaz/parkcare-audit)
+
+![Room-specific inspection records at McCarren Park](release/capture/03-mccarren-w2.png)
 
 ## Run locally
 
@@ -34,7 +36,9 @@ The build verifies the two frozen inspection files against the SHA-256 values in
 
 The exploratory forecast in `check_inspections.py` and `validation.json` is separate research. In the 2024 and 2025–August 2026 holdouts, it improved failure average precision from 0.676 to 0.733 and from 0.637 to 0.698 versus the last inspection baseline. Brier error increased from 0.178 to 0.194 and from 0.191 to 0.199. ParkCare Audit bases the checklist on recorded conditions and user-selected filters.
 
-## Demo script (2 minutes 20 seconds)
+## Demo outline
+
+The published walkthrough runs 2 minutes 29 seconds. It uses captured application screens, synthesized narration, English captions and an excerpt of an actual downloaded CSV. The source images, CSV, MP4, SRT and Windows video-building script are in `release/`.
 
 | Time | Screen and narration |
 | --- | --- |
