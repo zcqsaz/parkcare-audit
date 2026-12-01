@@ -1,0 +1,100 @@
+{
+  "definition": "A specific NYC Parks women's restroom room was open at the field inspection and the inspector recorded one or more changing tables. Inspection-date outcome; condition or availability between inspections is unknown. The data cover sampled Parks facilities.",
+  "rows_excluded_unobserved": 315,
+  "sources": {
+    "rooms": {
+      "dataset": "yp6n-7jdy",
+      "sha256": "a6e0961e35822dd15c7b9767f5047da79637bf6c88cae3392be5bde22ca1cbaf"
+    },
+    "visits": {
+      "dataset": "yg3y-7juh",
+      "sha256": "ef94c588927bd4d604bb1b0dc89ceb2ac8d76e93e9f61f56584e7d3e1fc0fd4b"
+    }
+  },
+  "holdouts": [
+    {
+      "start": "2024-01-01",
+      "end_exclusive": "2025-01-01",
+      "fit_visits": 10313,
+      "holdout_visits": 1933,
+      "distinct_room_ids": 755,
+      "distinct_parks": 732,
+      "previously_seen_room_visits": 1912,
+      "closed": 378,
+      "open_but_no_table": 466,
+      "usable": 1089,
+      "scores": {
+        "last_visit": {
+          "brier": 0.17842282794489775,
+          "failure_average_precision": 0.6763603297149916,
+          "failure_precision_at_20pct": 0.7111984282907662,
+          "failure_recall_at_20pct": 0.32610638832763805
+        },
+        "pooled_visits": {
+          "brier": 0.22638568262440323,
+          "failure_average_precision": 0.7269453691870567,
+          "failure_precision_at_20pct": 0.7614732321578048,
+          "failure_recall_at_20pct": 0.3491589346505574
+        },
+        "opening_and_table": {
+          "brier": 0.19445462315517673,
+          "failure_average_precision": 0.7326680571514614,
+          "failure_precision_at_20pct": 0.7390180878552972,
+          "failure_recall_at_20pct": 0.33886255924170616
+        }
+      },
+      "paired_95_brier_change": {
+        "last_visit": [
+          0.0014892273343680837,
+          0.030960279935069532
+        ],
+        "pooled_visits": [
+          -0.03847576262401615,
+          -0.025811462474449914
+        ]
+      }
+    },
+    {
+      "start": "2025-01-01",
+      "end_exclusive": "2026-09-01",
+      "fit_visits": 12246,
+      "holdout_visits": 3440,
+      "distinct_room_ids": 786,
+      "distinct_parks": 753,
+      "previously_seen_room_visits": 3349,
+      "closed": 777,
+      "open_but_no_table": 633,
+      "usable": 2030,
+      "scores": {
+        "last_visit": {
+          "brier": 0.1910767675853338,
+          "failure_average_precision": 0.6369696889283454,
+          "failure_precision_at_20pct": 0.7098591549295775,
+          "failure_recall_at_20pct": 0.34637099190890025
+        },
+        "pooled_visits": {
+          "brier": 0.24675439782282452,
+          "failure_average_precision": 0.6863701732716979,
+          "failure_precision_at_20pct": 0.7788522070804326,
+          "failure_recall_at_20pct": 0.38003568685910466
+        },
+        "opening_and_table": {
+          "brier": 0.19884699452628551,
+          "failure_average_precision": 0.6984666264796134,
+          "failure_precision_at_20pct": 0.7848837209302325,
+          "failure_recall_at_20pct": 0.3829787234042553
+        }
+      },
+      "paired_95_brier_change": {
+        "last_visit": [
+          -0.006170233889507382,
+          0.02142481714361107
+        ],
+        "pooled_visits": [
+          -0.05529736466464713,
+          -0.04048809863990208
+        ]
+      }
+    }
+  ]
+}

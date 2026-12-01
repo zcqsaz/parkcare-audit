@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ParkCare Audit — Plan a restroom field check.</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-workspace">Skip to workspace</a>
+
+  <div class="app-shell" id="app-shell">
+    <header class="site-header">
+      <div class="header-identity">
+        <p class="product-label">ParkCare Audit</p>
+        <div class="title-row">
+          <h1>Plan a restroom field check.</h1>
+          <p class="dataset-meta" id="dataset-meta" aria-live="polite">
+            Loading sampled NYC Parks women&rsquo;s restroom records&hellip;
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          id="open-checklist-btn"
+          aria-haspopup="dialog"
+          aria-controls="checklist-drawer"
+          aria-expanded="false"
+        >
+          <span>Field checklist</span>
+          <span class="count-pill" id="header-shortlist-count">0</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="header-export-btn"
+          disabled
+        >
+          Export checklist CSV
+        </button>
+      </div>
+    </header>
+
+    <section class="controls-bar" aria-label="Filter and sort inspection records">
+      <form class="filter-grid" id="filter-form" autocomplete="off">
+        <div class="field field-search">
+          <label for="filter-search">Search park, area, or ID</label>
+          <input
+            type="search"
+            id="filter-search"
+            name="search"
+            placeholder="Park name, area, location, room, or inspection ID"
+            spellcheck="false"
+          >
+        </div>
+
+        <div class="field">
+          <label for="filter-borough">Borough</label>
+          <select id="filter-borough" name="borough">
+            <option value="">All boroughs</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter-status">Recorded status</label>
+          <select id="filter-status" name="status">
+            <option value="">All statuses</option>
+            <option value="with-table">Open, table recorded</option>
+            <option value="no-table">Open, no table</option>
+            <option value="closed">Closed</option>
+            <option value="unknown">Incomplete record</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter-age">Observation age</label>
+          <select id="filter-age" name="age">
+            <option value="">Any age</option>
+            <option value="180">Older than 180 days</option>
+            <option value="365">Older than 365 days</option>
+            <option value="730">Older than 730 days</option>
+          </select>
+        </div>
+
+        <div class="field field-date">
+          <div class="label-inline">
+            <label for="age-as-of">Age as of</label>
+            <button type="button" class="text-btn" id="reset-today-btn" hidden>Today</button>
+          </div>
+          <input type="date" id="age-as-of" name="ageAsOf" aria-describedby="age-as-of-note">
+          <span class="sr-only" id="age-as-of-note">
+            Reference date for computing observation age, separate from the dataset end date.
+          </span>
+        </div>
+
+        <div class="field">
+          <label for="filter-sort">Sort by</label>
+          <select id="filter-sort" name="sort">
+            <option value="name">Area name (A&ndash;Z)</option>
+            <option value="recent">Most recent observation</option>
+            <option value="oldest">Oldest observation</option>
+          </select>
+        </div>
+
+        <div class="field field-actions">
+          <button type="button" class="btn btn-ghost" id="reset-filters-btn">
+            Reset
+          </button>
+        </div>
+      </form>
+
+      <div class="results-strip">
+        <div class="results-summary" id="results-summary" role="status" aria-live="polite">
+          Preparing inspection records&hellip;
+        </div>
+        <div class="results-strip-actions">
+          <label class="checkbox-inline" for="filter-shortlist-only">
+            <input type="checkbox" id="filter-shortlist-only">
+            <span>Checklist only</span>
+          </label>
+          <button type="button" class="btn btn-subtle" id="add-matching-btn" disabled>
+            Add matching to checklist
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status-banner" class="state-panel" role="status" aria-live="polite">
+      <div class="state-card">
+        <h2>Loading inspection records</h2>
+        <p>Fetching <code>./data.json</code> for NYC Parks women&rsquo;s restroom inspection history and shoreline geometry.</p>
+      </div>
+    </div>
+
+    <div id="error-banner" class="state-panel" role="alert" hidden>
+      <div class="state-card state-card-error">
+        <h2>Unable to load inspection data</h2>
+        <p id="error-detail">Could not read <code>./data.json</code>.</p>
+        <p class="state-hint">
+          Confirm <code>web/data.json</code> exists and open this page from a local web server rather than a direct file path if your browser blocks local fetch requests.
+        </p>
+        <div class="state-actions">
+          <button type="button" class="btn btn-primary" id="retry-load-btn">Retry loading data</button>
+        </div>
+      </div>
+    </div>
+
+    <main id="main-workspace" class="workspace" hidden>
+      <section class="panel list-panel" aria-labelledby="list-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="list-heading">Recorded rooms</h2>
+            <p class="panel-sub" id="list-range-text">0 rooms</p>
+          </div>
+          <nav class="pagination" aria-label="Room list pages">
+            <button type="button" class="btn btn-icon" id="page-prev-btn" aria-label="Previous page" disabled>&larr;</button>
+            <span class="page-indicator" id="page-indicator">Page 1 of 1</span>
+            <button type="button" class="btn btn-icon" id="page-next-btn" aria-label="Next page" disabled>&rarr;</button>
+          </nav>
+        </div>
+
+        <div id="room-list-container" class="room-list" role="region" aria-label="Filtered restroom rooms">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div id="empty-list-state" class="empty-state" hidden>
+          <h3>No matching restroom records</h3>
+          <p id="empty-list-reason">Current filters returned no recorded rooms.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" id="empty-reset-btn">Reset all filters</button>
+            <button type="button" class="btn btn-secondary" id="empty-clear-search-btn" hidden>Clear search</button>
+            <button type="button" class="btn btn-secondary" id="empty-clear-age-btn" hidden>Show any age</button>
+          </div>
+        </div>
+
+        <div class="panel-footer" id="list-footer">
+          <span class="footer-note" id="unmapped-list-note"></span>
+          <div class="pagination-compact">
+            <button type="button" class="text-btn" id="page-prev-bottom-btn" disabled>Previous</button>
+            <button type="button" class="text-btn" id="page-next-bottom-btn" disabled>Next</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel map-panel" aria-labelledby="map-heading">
+        <div class="panel-header map-header">
+          <div>
+            <h2 id="map-heading">Inspection area map</h2>
+              <p class="panel-sub">Each point marks a park or zone where NYC Parks inspected a restroom.</p>
+          </div>
+          <div class="map-controls" role="group" aria-label="Map view controls">
+            <button type="button" class="btn btn-icon" id="map-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" class="btn btn-icon" id="map-zoom-out" aria-label="Zoom out" title="Zoom out">&minus;</button>
+            <button type="button" class="btn btn-subtle" id="map-fit-matching">Fit matching</button>
+            <button type="button" class="btn btn-subtle" id="map-reset-view">All NYC</button>
+          </div>
+        </div>
+
+        <div class="map-stage" id="map-stage">
+          <svg
+            id="nyc-map"
+            class="nyc-map-svg"
+            viewBox="0 0 760 620"
+            role="group"
+            aria-labelledby="map-heading"
+            aria-describedby="map-summary-text"
+          >
+            <g id="map-graticule" aria-hidden="true"></g>
+            <g id="map-boundaries" aria-hidden="true"></g>
+            <g id="map-borough-labels" aria-hidden="true"></g>
+            <g id="map-markers"></g>
+          </svg>
+
+          <div id="map-tooltip" class="map-tooltip" role="tooltip" hidden></div>
+
+          <div id="map-empty-overlay" class="map-empty-overlay" hidden>
+            <p id="map-empty-text">No mapped inspection areas match the current filters.</p>
+          </div>
+        </div>
+
+        <div class="map-legend" aria-label="Map status legend">
+          <div class="legend-items">
+            <span class="legend-item">
+              <svg class="legend-swatch" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="5.2" fill="#1F6A4A" stroke="#FCFBF8" stroke-width="1.4" />
+              </svg>
+              <span>Open, table recorded</span>
+            </span>
+            <span class="legend-item">
+              <svg class="legend-swatch" viewBox="0 0 16 16" aria-hidden="true">
+                <polygon points="8,2.2 13.8,8 8,13.8 2.2,8" fill="#B85D19" stroke="#FCFBF8" stroke-width="1.3" />
+              </svg>
+              <span>Open, no table</span>
+            </span>
+            <span class="legend-item">
+              <svg class="legend-swatch" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="3.2" y="3.2" width="9.6" height="9.6" rx="1.2" fill="#A63429" stroke="#FCFBF8" stroke-width="1.3" />
+              </svg>
+              <span>Closed</span>
+            </span>
+            <span class="legend-item">
+              <svg class="legend-swatch" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="4.8" fill="#FCFBF8" stroke="#4D5E6B" stroke-width="2.5" />
+              </svg>
+              <span>Incomplete record</span>
+            </span>
+            <span class="legend-item">
+              <svg class="legend-swatch" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="5.6" fill="#C97A2B" stroke="#FCFBF8" stroke-width="1.3" />
+                <path d="M 8 2.4 A 5.6 5.6 0 0 0 8 13.6 Z" fill="#17322B" />
+              </svg>
+              <span>Mixed room records</span>
+            </span>
+            <span class="legend-item">
+              <svg class="legend-swatch" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.2" fill="none" stroke="#17322B" stroke-width="1.6" stroke-dasharray="2.5 2" />
+              </svg>
+              <span>On checklist</span>
+            </span>
+          </div>
+          <p class="map-summary" id="map-summary-text" role="status" aria-live="polite">
+            Waiting for map records.
+          </p>
+        </div>
+      </section>
+
+      <aside class="panel detail-panel" aria-labelledby="detail-heading">
+        <div id="detail-empty" class="empty-state detail-empty">
+          <h2 id="detail-heading">Room verification detail</h2>
+          <p>Select a room from the list or an inspection area on the map to review historical visits and on-site checks.</p>
+        </div>
+
+        <div id="detail-content" class="detail-content" hidden>
+          <div class="detail-header">
+            <div class="detail-title-group">
+              <p class="detail-kicker" id="detail-borough-line"></p>
+              <h2 id="detail-area-name"></h2>
+              <p class="detail-location" id="detail-location-line"></p>
+            </div>
+            <button type="button" class="btn btn-primary" id="detail-shortlist-btn">
+              Add to checklist
+            </button>
+          </div>
+
+          <div id="detail-siblings-bar" class="siblings-bar" hidden>
+            <span class="siblings-label">Rooms at this area</span>
+            <div class="siblings-list" id="detail-siblings-list" role="group" aria-label="Rooms in selected inspection area"></div>
+          </div>
+
+          <div class="detail-status-strip">
+            <span class="status-tag" id="detail-status-tag"></span>
+            <span class="detail-age-note" id="detail-age-note"></span>
+          </div>
+
+          <dl class="detail-facts">
+            <div class="fact-item">
+              <dt>Latest observation date</dt>
+              <dd class="mono" id="detail-latest-date"></dd>
+            </div>
+            <div class="fact-item">
+              <dt>Recorded changing tables</dt>
+              <dd class="mono" id="detail-tables"></dd>
+            </div>
+            <div class="fact-item">
+              <dt>Station &amp; room</dt>
+              <dd class="mono" id="detail-station-room"></dd>
+            </div>
+            <div class="fact-item">
+              <dt>Inspection ID</dt>
+              <dd class="mono" id="detail-inspection-id"></dd>
+            </div>
+            <div class="fact-item">
+              <dt>Inspection area ID</dt>
+              <dd class="mono" id="detail-area-id"></dd>
+            </div>
+            <div class="fact-item">
+              <dt>Area geometry</dt>
+              <dd id="detail-geometry"></dd>
+            </div>
+          </dl>
+
+          <section class="detail-block" aria-labelledby="verify-heading">
+            <div class="block-header-row">
+              <h3 id="verify-heading">What to verify on site</h3>
+              <label class="inline-threshold" for="detail-threshold-select">
+                <span>Flag older than</span>
+                <select id="detail-threshold-select">
+                  <option value="180">180 days</option>
+                  <option value="365" selected>365 days</option>
+                  <option value="730">730 days</option>
+                </select>
+              </label>
+            </div>
+            <ul class="verify-checklist" id="detail-verify-steps">
+              <li>Confirm whether the women&rsquo;s restroom door opens during your site visit.</li>
+              <li>Count installed, usable changing tables and note physical condition or obstructions.</li>
+              <li>Record any difference from the last logged inspection and note exact room signage.</li>
+            </ul>
+            <div class="reasons-box">
+              <h4>Reasons to recheck</h4>
+              <ul class="reasons-list" id="detail-reasons-list"></ul>
+            </div>
+          </section>
+
+          <section class="detail-block" aria-labelledby="history-heading">
+            <div class="block-header-row">
+              <h3 id="history-heading">Inspection history</h3>
+              <span class="mono history-count" id="detail-history-count"></span>
+            </div>
+            <p class="transition-summary" id="detail-transition-summary"></p>
+            <div class="history-table-wrap">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Recorded status</th>
+                    <th scope="col">Tables</th>
+                    <th scope="col">Inspection ID</th>
+                  </tr>
+                </thead>
+                <tbody id="detail-history-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <details class="disclosure" id="sources-disclosure">
+        <summary>Data sources, scope, and limitations</summary>
+        <div class="disclosure-body">
+          <div class="disclosure-col">
+            <h3>How to read the records</h3>
+            <ul>
+              <li>NYC Parks sampled women&rsquo;s rooms designated W1&ndash;W3 over <span id="disclosure-span">the dates shown</span> (<span id="disclosure-count">all</span> room inspections).</li>
+              <li>Each status applies to its inspection date. <em>Age as of</em> sets the date used to measure how old the record is.</li>
+              <li>A blank table count appears as <em>Not recorded</em>. Wheelchair access requires a separate assessment.</li>
+            </ul>
+          </div>
+          <div class="disclosure-col">
+            <h3>NYC Open Data sources</h3>
+            <ul class="source-links">
+              <li><a href="https://data.cityofnewyork.us/d/yp6n-7jdy" target="_blank" rel="noopener noreferrer">Restroom room inspections</a></li>
+              <li><a href="https://data.cityofnewyork.us/d/yg3y-7juh" target="_blank" rel="noopener noreferrer">Inspection dates and area IDs</a></li>
+              <li><a href="https://data.cityofnewyork.us/d/buk3-3qpr" target="_blank" rel="noopener noreferrer">Mapped inspection areas</a></li>
+              <li><a href="https://data.cityofnewyork.us/d/xs5m-jrpm" target="_blank" rel="noopener noreferrer">Unmapped inspection areas</a></li>
+              <li><a href="https://data.cityofnewyork.us/d/gthc-hcne" target="_blank" rel="noopener noreferrer">Borough boundaries</a></li>
+            </ul>
+          </div>
+        </div>
+      </details>
+    </footer>
+  </div>
+
+  <div id="checklist-backdrop" class="drawer-backdrop" hidden></div>
+  <section
+    id="checklist-drawer"
+    class="checklist-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="checklist-drawer-title"
+    hidden
+  >
+    <div class="drawer-header">
+      <div>
+        <h2 id="checklist-drawer-title">Field verification checklist</h2>
+        <p class="panel-sub" id="drawer-summary-text">0 rooms selected</p>
+      </div>
+      <button type="button" class="btn btn-icon" id="close-checklist-btn" aria-label="Close checklist">&times;</button>
+    </div>
+
+    <div class="drawer-export-note">
+      <p>
+        During the field visit, fill in the visit date, door status, working table count and notes in the CSV.
+      </p>
+      <div class="drawer-actions">
+        <button type="button" class="btn btn-primary" id="drawer-export-btn" disabled>Download CSV</button>
+        <button type="button" class="btn btn-ghost" id="drawer-clear-btn" disabled>Clear all</button>
+      </div>
+    </div>
+
+    <div id="drawer-status-breakdown" class="drawer-breakdown" hidden></div>
+
+    <div id="drawer-list" class="drawer-list">
+      <!-- Shortlisted items -->
+    </div>
+
+    <div id="drawer-empty" class="empty-state">
+      <h3>Checklist is empty</h3>
+      <p>Add rooms from the list or detail panel to build a manual verification sheet for field visits.</p>
+    </div>
+  </section>
+
+  <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script defer src="./app.js"></script>
+</body>
+</html>
