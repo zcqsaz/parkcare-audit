@@ -2,6 +2,8 @@
 
 ParkCare Audit helps NYC Parks facilities coordinators plan field checks of women's park restrooms. When a caregiver needs a changing table, an inspection record can help a coordinator decide what to verify. The tool gives each room its own dated history and turns selected records into a checklist for a site visit.
 
+[Open the live workspace](https://zcqsaz.github.io/parkcare-audit/web/) · [Source repository](https://github.com/zcqsaz/parkcare-audit)
+
 ## Run locally
 
 From the project directory, start a local server with Python 3:
